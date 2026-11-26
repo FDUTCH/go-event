@@ -2,7 +2,6 @@ package event
 
 import (
 	"reflect"
-	"slices"
 	"sync"
 )
 
@@ -65,7 +64,7 @@ func (bus *Bus) Publish[T any](event T) {
 		return
 	}
 
-	handlers := slices.Clone(rawHandlers.(*priorityQueue[T]).callers)
+	handlers := rawHandlers.(*priorityQueue[T]).callers
 	bus.mu.RUnlock()
 
 	for i := range handlers {
@@ -90,7 +89,7 @@ func (q *priorityQueue[T]) add(fn func(T), priority uint32) {
 
 	for idx, ca := range q.callers {
 		if ca.priority < toInsert.priority {
-			q.callers = slices.Insert(q.callers, idx, toInsert)
+			q.callers = insertFn(q.callers, idx, toInsert)
 			break
 		}
 	}
@@ -100,7 +99,7 @@ func (q *priorityQueue[T]) add(fn func(T), priority uint32) {
 
 func (q *priorityQueue[T]) delete(fn func(T)) {
 	addr := reflect.ValueOf(fn).Pointer()
-	q.callers = slices.DeleteFunc(q.callers, func(a caller[T]) bool {
+	q.callers = removeFn(q.callers, func(a caller[T]) bool {
 		return addr == reflect.ValueOf(a.fn).Pointer()
 	})
 }

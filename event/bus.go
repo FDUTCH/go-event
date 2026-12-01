@@ -67,7 +67,11 @@ func (bus *Bus) Publish[T any](event T) {
 	handlers := rawHandlers.(*priorityQueue[T]).callers
 	bus.mu.RUnlock()
 
+	ev, isCancelable := any(event).(Cancelable)
 	for i := range handlers {
+		if isCancelable && ev.Canceled() {
+			return
+		}
 		handlers[i].fn(event)
 	}
 }

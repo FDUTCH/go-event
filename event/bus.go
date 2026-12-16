@@ -34,9 +34,9 @@ func (bus *Bus) SubscribeWithPriority[T any](listener func(ev T), priority uint3
 		queue := handlers.(*priorityQueue[T])
 		queue.add(listener, priority)
 	} else {
-		q := new(priorityQueue[T])
-		q.add(listener, priority)
-		bus.handlers[eventType] = q
+		queue := new(priorityQueue[T])
+		queue.add(listener, priority)
+		bus.handlers[eventType] = queue
 	}
 }
 
@@ -82,6 +82,8 @@ func (q *priorityQueue[T]) add(fn func(T), priority uint32) {
 		priority: (uint64(priority) << 32) + uint64(q.globalCounter),
 		fn:       fn,
 	}
+	q.globalCounter++
+
 	if len(q.callers) == 0 {
 		q.callers = []caller[T]{toInsert}
 		return
@@ -93,8 +95,6 @@ func (q *priorityQueue[T]) add(fn func(T), priority uint32) {
 			break
 		}
 	}
-
-	q.globalCounter++ // don't know if I really should keep this.
 }
 
 func (q *priorityQueue[T]) delete(fn func(T)) {
